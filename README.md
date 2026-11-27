@@ -9,13 +9,13 @@ Regiones cubiertas: **América del Norte (3) · América Central (7) · Caribe (
 
 ## Para estudiar: `mapa.html`
 
-La forma más simple de estudiar es **`mapa.html`**: un mapa plano de América, sin globo 3D ni configuración.
+La forma más simple de estudiar es **`mapa.html`**: un mapa político plano de América (cada país con su color, sin que dos vecinos lo repitan), con océanos, mares, Ecuador y trópicos.
 
-- **Aprender:** se elige la región (Norte, Central, Caribe, Sur), se toca un país y aparecen su bandera, su capital y un truco para recordarla.
-- **Practicar:** 10 preguntas con el **mapa sin nombres**: tocar el país en el mapa, elegir la capital, reconocer el país por su capital. Si la respuesta está mal, el mapa muestra en rojo lo que se tocó y en verde dónde estaba el país.
-- **Mi progreso:** el mapa pintado según lo que ya se sabe, una barra por región y los países que más cuestan.
+- **Estudiar:** lección guiada por región (los países uno por uno, de norte a sur, con un "¿Te acordás?" cada tres) o exploración libre del mapa.
+- **Practicar:** 10 preguntas con el **mapa sin nombres**: tocar el país, elegir la capital, reconocer el país por su capital. Si la respuesta está mal, el mapa muestra en rojo lo que se tocó y en verde dónde estaba el país.
+- **Mi pasaporte:** un sello por cada país que se sabe (ubicado y con capital acertada dos veces seguidas). El mapa se va pintando con cada sello.
 
-Las islas chicas del Caribe llevan un círculo para poder tocarlas. Se puede hacer zoom con +/−, con la rueda del mouse o pellizcando. El progreso se guarda en `localStorage: atlas.mapa.v1`.
+Las islas chicas del Caribe llevan un círculo para poder tocarlas. Zoom con +/−, rueda o pellizco. El progreso se guarda en `localStorage: atlas.mapa.v1`.
 
 ---
 
