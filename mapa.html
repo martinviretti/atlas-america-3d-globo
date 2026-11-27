@@ -1,0 +1,693 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Atlas de América</title>
+<meta name="description" content="Aprender y practicar los países y capitales de América en un mapa.">
+<style>
+:root{
+  --bg:#f4f1ea; --card:#ffffff; --ink:#1f2633; --ink-2:#5a6475; --line:#e2ddd1;
+  --ocean:#cfe6f5; --land:#efe7d2; --border:#9a8f78; --context:#e3e0d9;
+  --r-norte:#f5c76c; --r-central:#f2a39b; --r-caribe:#86d3bf; --r-sur:#b7a3ee;
+  --sel:#2f6fde; --ok:#2e9e5b; --bad:#d9473a;
+  --dom-0:#e6e2d6; --dom-1:#9cc3f5; --dom-2:#2f6fde;
+  --radius:14px; --shadow:0 2px 10px rgba(31,38,51,.08);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.4 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer}
+.app{display:flex;flex-direction:column;height:100dvh}
+
+/* Encabezado */
+header{display:flex;align-items:center;gap:12px;padding:10px 16px;background:var(--card);border-bottom:1px solid var(--line);flex-wrap:wrap}
+header h1{font-size:19px;margin:0 8px 0 0;white-space:nowrap}
+.tabs{display:flex;gap:4px;background:var(--bg);padding:4px;border-radius:12px}
+.tab{border:0;background:transparent;padding:8px 14px;border-radius:9px;font-weight:600;color:var(--ink-2)}
+.tab[aria-selected=true]{background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
+.link3d{margin-left:auto;font-size:13px;color:var(--ink-2);text-decoration:none}
+.link3d:hover{text-decoration:underline}
+
+/* Regiones */
+.regions{display:flex;gap:6px;padding:10px 16px 0;flex-wrap:wrap}
+.chip{border:1.5px solid var(--line);background:var(--card);padding:6px 12px;border-radius:999px;font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:6px}
+.chip .dot{width:10px;height:10px;border-radius:50%}
+.chip .n{color:var(--ink-2);font-weight:500}
+.chip[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:#fff}
+.chip[aria-pressed=true] .n{color:#cfd5df}
+.chip:disabled{opacity:.45;cursor:default}
+
+/* Cuerpo */
+.body{flex:1;display:grid;grid-template-columns:1fr 360px;gap:12px;padding:10px 16px 16px;min-height:0}
+.mapwrap{position:relative;background:var(--ocean);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);min-height:0}
+#map{width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
+.panel{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px;overflow:auto;min-height:0}
+
+/* Mapa */
+.c{stroke:var(--border);stroke-width:.8;vector-effect:non-scaling-stroke;stroke-linejoin:round;transition:fill .2s}
+.mode-aprender .c[data-r=norte]{fill:var(--r-norte)}
+.mode-aprender .c[data-r=central]{fill:var(--r-central)}
+.mode-aprender .c[data-r=caribe]{fill:var(--r-caribe)}
+.mode-aprender .c[data-r=sur]{fill:var(--r-sur)}
+.mode-practicar .c{fill:var(--land)}
+.c.dim{fill:#dedbd4 !important;stroke:#c4beb2}
+.c.hov{filter:brightness(.93)}
+.c.sel{fill:var(--sel) !important}
+.c.ok{fill:var(--ok) !important}
+.c.bad{fill:var(--bad) !important}
+.mode-progreso .c{fill:var(--dom-0)}
+.mode-progreso .c.d1{fill:var(--dom-1)}
+.mode-progreso .c.d2{fill:var(--dom-2)}
+.ctx{fill:var(--context);stroke:#bdb7aa;stroke-width:.6;vector-effect:non-scaling-stroke}
+.ring{fill:none;stroke:var(--border);stroke-width:1.5;vector-effect:non-scaling-stroke;pointer-events:none}
+.ring.sel{stroke:var(--sel);stroke-width:3}
+.ring.ok{stroke:var(--ok);stroke-width:3}
+.ring.bad{stroke:var(--bad);stroke-width:3}
+.ring.dim{stroke:#cdc7ba}
+.hit{fill:transparent;cursor:pointer}
+.lbl{font-weight:700;fill:#1f2633;paint-order:stroke;stroke:#fff;stroke-linejoin:round;pointer-events:none}
+.lbl.sel{fill:var(--sel)}
+.lbl.ok{fill:#1d6e3e}
+.lbl.bad{fill:#a3271c}
+.cap{fill:#fff;stroke:#1f2633;vector-effect:non-scaling-stroke;stroke-width:1.5;pointer-events:none}
+.caplbl{font-weight:600;fill:#1f2633;paint-order:stroke;stroke:#fff;stroke-linejoin:round;pointer-events:none;font-style:italic}
+
+.zoom{position:absolute;right:10px;bottom:10px;display:flex;flex-direction:column;gap:6px}
+.zoom button{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-size:20px;font-weight:700;box-shadow:var(--shadow)}
+.zoom button.wide{font-size:12px;font-weight:600;height:auto;padding:6px 0;line-height:1.1}
+.prompt{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:999px;font-weight:700;font-size:18px;box-shadow:0 4px 16px rgba(0,0,0,.2);white-space:nowrap;max-width:calc(100% - 24px);overflow:hidden;text-overflow:ellipsis}
+.prompt[hidden]{display:none}
+.toast{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:var(--card);padding:8px 14px;border-radius:10px;font-weight:600;box-shadow:var(--shadow);font-size:14px}
+.toast[hidden]{display:none}
+
+/* Panel */
+.panel h2{font-size:22px;margin:0 0 6px}
+.muted{color:var(--ink-2)}
+.small{font-size:14px}
+.flag{width:96px;height:auto;border-radius:6px;box-shadow:0 0 0 1px rgba(0,0,0,.08)}
+.flag.sm{width:28px;border-radius:3px}
+.big{font-size:30px;font-weight:800;margin:4px 0 2px;line-height:1.15}
+.kv{margin:14px 0}
+.kv .k{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-2);font-weight:700}
+.kv .v{font-size:24px;font-weight:700}
+.tip{background:#fff7e3;border-left:4px solid var(--r-norte);padding:10px 12px;border-radius:8px;font-size:15px;margin:12px 0}
+.btn{border:0;background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;font-weight:700;font-size:16px}
+.btn.sec{background:var(--bg);color:var(--ink)}
+.btn.block{width:100%}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.list{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}
+.item{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--card);padding:7px 9px;border-radius:10px;font-size:14px;font-weight:600;text-align:left}
+.item:hover{border-color:var(--ink-2)}
+.opts{display:grid;gap:8px;margin-top:14px}
+.opt{border:2px solid var(--line);background:var(--card);padding:14px;border-radius:12px;font-size:18px;font-weight:700;text-align:left;display:flex;gap:10px;align-items:center}
+.opt .key{font-size:12px;color:var(--ink-2);border:1px solid var(--line);border-radius:6px;padding:1px 6px}
+.opt:hover:not(:disabled){border-color:var(--ink)}
+.opt.ok{border-color:var(--ok);background:#e6f5ec}
+.opt.bad{border-color:var(--bad);background:#fbe9e7}
+.opt:disabled{cursor:default}
+.fb{margin-top:14px;padding:12px;border-radius:12px;font-weight:600}
+.fb.ok{background:#e6f5ec;color:#1d6e3e}
+.fb.bad{background:#fbe9e7;color:#8f2218}
+.progress{height:8px;background:var(--bg);border-radius:99px;overflow:hidden;margin:6px 0 14px}
+.progress>i{display:block;height:100%;background:var(--sel);border-radius:99px;transition:width .3s}
+.qhead{display:flex;justify-content:space-between;font-size:14px;color:var(--ink-2);font-weight:600}
+.score{font-size:56px;font-weight:800;line-height:1}
+.reg{margin:12px 0}
+.reg .t{display:flex;justify-content:space-between;font-weight:700;font-size:15px}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--ink-2);margin-top:6px}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.fails{margin-top:10px;display:grid;gap:6px}
+.fail{display:flex;gap:8px;align-items:center;font-size:15px}
+.toggle{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;margin-top:14px;color:var(--ink-2)}
+.toggle input{width:18px;height:18px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* Celular y tablet vertical */
+@media (max-width: 860px){
+  header{padding:8px 12px;gap:8px}
+  header h1{font-size:17px}
+  .tab{padding:7px 10px;font-size:14px}
+  .link3d{display:none}
+  .regions{padding:8px 12px 0;gap:5px;overflow-x:auto;flex-wrap:nowrap}
+  .chip{white-space:nowrap;font-size:13px;padding:5px 10px}
+  .body{grid-template-columns:1fr;grid-template-rows:56vh auto;padding:8px 12px 12px;overflow:auto}
+  body.q-mc .body{grid-template-rows:38vh auto}
+  .panel{padding:14px}
+  .big{font-size:26px}
+  .prompt{font-size:16px;padding:8px 14px}
+}
+@media (prefers-reduced-motion: reduce){*{transition:none !important}}
+</style>
+</head>
+<body class="mode-aprender">
+<div class="app">
+  <header>
+    <h1>Atlas de América</h1>
+    <nav class="tabs" role="tablist" aria-label="Secciones">
+      <button class="tab" role="tab" data-mode="aprender" aria-selected="true">Aprender</button>
+      <button class="tab" role="tab" data-mode="practicar" aria-selected="false">Practicar</button>
+      <button class="tab" role="tab" data-mode="progreso" aria-selected="false">Mi progreso</button>
+    </nav>
+    <a class="link3d" href="index.html">Versión 3D completa</a>
+  </header>
+  <div class="regions" id="regions" role="group" aria-label="Región"></div>
+  <div class="body">
+    <div class="mapwrap">
+      <svg id="map" role="img" aria-label="Mapa de América"></svg>
+      <div class="prompt" id="prompt" hidden></div>
+      <div class="toast" id="toast" hidden></div>
+      <div class="zoom">
+        <button id="zin" aria-label="Acercar">+</button>
+        <button id="zout" aria-label="Alejar">−</button>
+        <button id="zreset" class="wide" aria-label="Ver toda la región">Ver<br>todo</button>
+      </div>
+    </div>
+    <section class="panel" id="panel" aria-live="polite"></section>
+  </div>
+</div>
+
+<script src="assets/atlas-data.js"></script>
+<script>
+'use strict';
+/* =========================================================
+   Atlas de América — versión de estudio con mapa plano.
+   Usa los datos compartidos (assets/atlas-data.js) y la
+   geometría de assets/data/americas.geojson.
+   ========================================================= */
+
+const NS='http://www.w3.org/2000/svg';
+const $=s=>document.querySelector(s);
+const svg=$('#map'), panel=$('#panel');
+const add=(...xs)=>panel.append(...xs.filter(x=>x!=null&&x!==false));
+const REG_KEYS=['norte','central','caribe','sur'];
+const REG_NAMES={todas:'Toda América',norte:'América del Norte',central:'América Central',caribe:'Caribe',sur:'América del Sur'};
+const REG_SHORT={todas:'Toda América',norte:'Norte',central:'Central',caribe:'Caribe',sur:'Sur'};
+const capText=c=>c.tipoCapital==='dual'?'Sucre y La Paz':c.capitalPrincipal;
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+const el=(tag,attrs={},kids=[])=>{const e=document.createElement(tag);for(const[k,v]of Object.entries(attrs)){if(k==='text')e.textContent=v;else if(k==='html')e.innerHTML=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else if(v!==false&&v!=null)e.setAttribute(k,v);}for(const k of[].concat(kids))if(k!=null)e.append(k);return e;};
+const sv=(tag,attrs={})=>{const e=document.createElementNS(NS,tag);for(const[k,v]of Object.entries(attrs))e.setAttribute(k,v);return e;};
+
+/* ---------- Proyección (Miller) ---------- */
+const S=400, LNG0=-172;
+function proj(lng,lat){
+  if(lng>0) lng-=360;                       // Aleutianas
+  const x=(lng-LNG0)*Math.PI/180*S;
+  const p=lat*Math.PI/180;
+  const y=-1.25*Math.log(Math.tan(Math.PI/4+0.4*p))*S;
+  return [x,y];
+}
+function box(lng0,lat0,lng1,lat1){const[a,b]=proj(lng0,lat1),[c,d]=proj(lng1,lat0);return{x:a,y:b,w:c-a,h:d-b};}
+const VIEWS={
+  todas:  box(-170,-57,-30,84),
+  norte:  box(-170,13,-50,84),
+  central:box(-93,6.5,-76.5,19.5),
+  caribe: box(-86,9.5,-56.5,27.5),
+  sur:    box(-83,-56.5,-33,13.5),
+};
+
+// Ajustes de posición de algunos nombres para que no se pisen con el vecino
+const LBL_AT={
+  'republica-dominicana':{lng:-71.3,lat:19.05,anchor:'start'},
+  'haiti':{lng:-72.9,lat:19.2},
+  'estados-unidos':{lng:-99,lat:39},
+  'chile':{lng:-70.8,lat:-24,anchor:'end'},
+};
+
+/* ---------- Estado y almacenamiento ---------- */
+const KEY='atlas.mapa.v1';
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||{};}catch(e){return{};}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(store));}catch(e){}}
+const store=load();
+store.sk=store.sk||{};        // sk[id] = {lugar:{ok,seen,err}, capital:{...}}
+store.names=store.names!==false;
+const state={mode:'aprender',region:'todas',sel:null,quiz:null};
+
+function skill(id,k){const s=store.sk[id]=store.sk[id]||{};return s[k]=s[k]||{ok:0,seen:0,err:0};}
+function mark(id,k,good){const s=skill(id,k);s.seen++;if(good)s.ok++;else{s.ok=0;s.err++;}}
+function level(id){ // 0 nada, 1 practicando, 2 dominado
+  const s=store.sk[id];if(!s)return 0;
+  const a=s.lugar||{ok:0,seen:0},b=s.capital||{ok:0,seen:0};
+  if(a.ok>=2&&b.ok>=2)return 2;
+  return(a.seen||b.seen)?1:0;
+}
+
+/* ---------- Mapa: construcción ---------- */
+let SMALL=new Set(), FEAT={}, BBOX={};
+const gCtx=sv('g'), gC=sv('g'), gRing=sv('g'), gHit=sv('g'), gCap=sv('g'), gLbl=sv('g');
+svg.append(sv('rect',{x:-5000,y:-5000,width:12000,height:12000,fill:'var(--ocean)','data-ocean':1}),gCtx,gC,gRing,gHit,gCap,gLbl);
+
+function pathD(geom){
+  const polys=geom.type==='Polygon'?[geom.coordinates]:geom.coordinates;
+  let d='';
+  for(const poly of polys)for(const ring of poly){
+    ring.forEach(([lng,lat],i)=>{const[x,y]=proj(lng,lat);d+=(i?'L':'M')+x.toFixed(1)+' '+y.toFixed(1);});
+    d+='Z';
+  }
+  return d;
+}
+function geoBox(geom){
+  const polys=geom.type==='Polygon'?[geom.coordinates]:geom.coordinates;
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9,area=0;
+  for(const poly of polys){
+    const pts=poly[0].map(([lng,lat])=>proj(lng,lat));
+    for(let i=0;i<pts.length;i++){const[x,y]=pts[i],[x2,y2]=pts[(i+1)%pts.length];area+=x*y2-x2*y;
+      x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}
+  }
+  return{x:x0,y:y0,w:x1-x0,h:y1-y0,area:Math.abs(area)/2};
+}
+
+async function buildMap(){
+  const [am,world]=await Promise.all([
+    fetch('assets/data/americas.geojson').then(r=>r.json()),
+    fetch('assets/data/world.geojson').then(r=>r.json()).catch(()=>null)]);
+  // Guayana Francesa como contexto (es territorio de Francia, no entra en el estudio)
+  if(world){
+    const fra=world.features.find(f=>f.properties.iso3==='FRA');
+    if(fra){
+      const polys=(fra.geometry.type==='Polygon'?[fra.geometry.coordinates]:fra.geometry.coordinates).filter(p=>p[0][0][0]<-30);
+      if(polys.length) gCtx.append(sv('path',{class:'ctx',d:pathD({type:'MultiPolygon',coordinates:polys})}));
+    }
+  }
+  for(const f of am.features){
+    const c=byId(f.id); if(!c) continue;
+    const p=sv('path',{class:'c',d:pathD(f.geometry),'data-id':c.id,'data-r':c.regionPedagogica});
+    gC.append(p); FEAT[c.id]=p;
+    const b=geoBox(f.geometry); BBOX[c.id]=b;
+    if(Math.max(b.w,b.h)<8) SMALL.add(c.id);   // islas chicas: anillo + zona táctil
+  }
+  for(const id of SMALL){
+    const c=byId(id),[x,y]=proj(c.coordenadasPais.lng,c.coordenadasPais.lat);
+    gRing.append(sv('circle',{class:'ring',cx:x,cy:y,'data-id':id}));
+    gHit.append(sv('circle',{class:'hit',cx:x,cy:y,'data-id':id,'data-small':1}));
+  }
+}
+
+/* ---------- Vista (viewBox), zoom y desplazamiento ---------- */
+let vb={...VIEWS.todas};
+function fit(v){ // ajusta la caja a la proporción del contenedor
+  const r=svg.getBoundingClientRect(), ar=(r.width||1)/(r.height||1);
+  let {x,y,w,h}=v; const pad=1.04;
+  if(w/h>ar){const nh=w/ar;y-= (nh-h)/2;h=nh;}else{const nw=h*ar;x-=(nw-w)/2;w=nw;}
+  return{x:x-w*(pad-1)/2,y:y-h*(pad-1)/2,w:w*pad,h:h*pad};
+}
+function applyVB(){svg.setAttribute('viewBox',`${vb.x} ${vb.y} ${vb.w} ${vb.h}`);sizes();}
+let anim=null;
+function goTo(v,instant){
+  const target=fit(v); cancelAnimationFrame(anim);
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(instant||reduce){vb=target;applyVB();return;}
+  const from={...vb},t0=performance.now(),D=450;
+  const step=t=>{const k=Math.min(1,(t-t0)/D),e=1-Math.pow(1-k,3);
+    vb={x:from.x+(target.x-from.x)*e,y:from.y+(target.y-from.y)*e,w:from.w+(target.w-from.w)*e,h:from.h+(target.h-from.h)*e};
+    applyVB(); if(k<1)anim=requestAnimationFrame(step);};
+  anim=requestAnimationFrame(step);
+}
+function upp(){const r=svg.getBoundingClientRect();return vb.w/(r.width||1);} // unidades por píxel
+function zoomAt(f,px,py){
+  const r=svg.getBoundingClientRect();
+  const mx=vb.x+(px-r.left)/r.width*vb.w, my=vb.y+(py-r.top)/r.height*vb.h;
+  const minW=40, maxW=VIEWS.todas.w*1.6;
+  const nw=Math.min(maxW,Math.max(minW,vb.w*f)), k=nw/vb.w;
+  vb={x:mx-(mx-vb.x)*k,y:my-(my-vb.y)*k,w:nw,h:vb.h*k}; applyVB();
+}
+function regionView(){return VIEWS[state.region]||VIEWS.todas;}
+
+// Interacción: arrastrar, pellizcar, rueda, tocar
+const ptrs=new Map(); let drag=null, pinch=null, moved=false;
+svg.addEventListener('pointerdown',e=>{
+  svg.setPointerCapture(e.pointerId); ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(ptrs.size===1){drag={x:e.clientX,y:e.clientY,vb:{...vb},target:e.target};moved=false;}
+  else if(ptrs.size===2){const[a,b]=[...ptrs.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y)};drag=null;moved=true;}
+});
+svg.addEventListener('pointermove',e=>{
+  if(!ptrs.has(e.pointerId)){hover(e);return;}
+  ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pinch&&ptrs.size===2){const[a,b]=[...ptrs.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);
+    if(d>0){zoomAt(pinch.d/d,(a.x+b.x)/2,(a.y+b.y)/2);pinch.d=d;}return;}
+  if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+    if(Math.hypot(dx,dy)>6)moved=true;
+    if(moved){const r=svg.getBoundingClientRect();vb={...vb,x:drag.vb.x-dx/r.width*vb.w,y:drag.vb.y-dy/r.height*vb.h};applyVB();}}
+});
+function endPtr(e){
+  const wasDrag=drag; ptrs.delete(e.pointerId);
+  if(ptrs.size<2)pinch=null;
+  if(ptrs.size===0){
+    if(wasDrag&&!moved)tap(wasDrag.target,e);
+    drag=null;
+  }
+}
+svg.addEventListener('pointerup',endPtr);
+svg.addEventListener('pointercancel',e=>{ptrs.delete(e.pointerId);drag=null;pinch=null;});
+svg.addEventListener('wheel',e=>{e.preventDefault();zoomAt(e.deltaY>0?1.18:1/1.18,e.clientX,e.clientY);},{passive:false});
+svg.addEventListener('pointerleave',()=>setHover(null));
+$('#zin').onclick=()=>{const r=svg.getBoundingClientRect();zoomAt(1/1.5,r.left+r.width/2,r.top+r.height/2);};
+$('#zout').onclick=()=>{const r=svg.getBoundingClientRect();zoomAt(1.5,r.left+r.width/2,r.top+r.height/2);};
+$('#zreset').onclick=()=>goTo(currentView());
+addEventListener('resize',()=>{goTo(currentView(),true);});
+
+function svgPoint(e){const r=svg.getBoundingClientRect();return[vb.x+(e.clientX-r.left)/r.width*vb.w,vb.y+(e.clientY-r.top)/r.height*vb.h];}
+function idFromTarget(t,e){
+  if(!t||!t.dataset)return null;
+  if(t.dataset.small){ // varias islas cerca: la más próxima al dedo
+    const[px,py]=svgPoint(e);let best=null,bd=1e9;
+    for(const id of SMALL){const c=byId(id),[x,y]=proj(c.coordenadasPais.lng,c.coordenadasPais.lat);const d=Math.hypot(x-px,y-py);if(d<bd){bd=d;best=id;}}
+    return best;
+  }
+  return t.dataset.id||null;
+}
+let hovId=null;
+function hover(e){if(e.pointerType!=='mouse')return;setHover(idFromTarget(e.target,e));}
+function setHover(id){if(id===hovId)return;if(hovId&&FEAT[hovId])FEAT[hovId].classList.remove('hov');hovId=id;if(id&&FEAT[id]&&clickable(id))FEAT[id].classList.add('hov');}
+function clickable(id){return !FEAT[id].classList.contains('dim');}
+function tap(target,e){
+  const id=idFromTarget(target,e); if(!id)return;
+  if(state.mode==='aprender') select(id,false);
+  else if(state.mode==='practicar') quizTap(id);
+  else if(state.mode==='progreso') select(id,false);
+}
+
+/* ---------- Dibujo: clases, etiquetas, tamaños ---------- */
+// marks: {id: 'sel'|'ok'|'bad'} ; labels: ids con nombre ; caps: ids con capital
+let marks={}, labelIds=[], capIds=[];
+function inReg(c){return state.region==='todas'||c.regionPedagogica===state.region;}
+function paint(){
+  for(const c of COUNTRIES){
+    const p=FEAT[c.id]; if(!p)continue;
+    p.setAttribute('class','c'+(inReg(c)?'':' dim')+(marks[c.id]?' '+marks[c.id]:'')+(state.mode==='progreso'?' d'+level(c.id):''));
+  }
+  for(const r of gRing.children){const id=r.dataset.id,c=byId(id);r.setAttribute('class','ring'+(inReg(c)?'':' dim')+(marks[id]?' '+marks[id]:''));}
+  for(const h of gHit.children){h.style.display=inReg(byId(h.dataset.id))?'':'none';}
+  drawLabels();
+}
+function drawLabels(){
+  gLbl.textContent=''; gCap.textContent='';
+  const u=upp(), fs=13*u, placed=[];
+  const overlaps=b=>placed.some(o=>b.x<o.x+o.w&&b.x+b.w>o.x&&b.y<o.y+o.h&&b.y+b.h>o.y);
+  // capitales
+  for(const id of capIds){
+    const c=byId(id),[x,y]=proj(c.coordenadasCapital.lng,c.coordenadasCapital.lat);
+    gCap.append(sv('circle',{class:'cap',cx:x,cy:y,r:4.5*u}));
+    const t=sv('text',{class:'caplbl',x:x+7*u,y:y+4*u,'font-size':12*u,'stroke-width':3*u});t.textContent=capText(c);gCap.append(t);
+    placed.push({x:x,y:y-8*u,w:capText(c).length*6.6*u+10*u,h:16*u});
+  }
+  // nombres de país: primero los marcados, después los más grandes
+  const ids=labelIds.slice().sort((a,b)=>(marks[b]?1:0)-(marks[a]?1:0)||BBOX[b].area-BBOX[a].area);
+  for(const id of ids){
+    const c=byId(id),small=SMALL.has(id);
+    const o=LBL_AT[id]||{};
+    let[x,y]=proj(o.lng??c.coordenadasPais.lng,o.lat??c.coordenadasPais.lat);
+    const name=c.nombreES, w=name.length*7.4*u, h=16*u;
+    const big=Math.sqrt(BBOX[id].area)/u;   // tamaño del país en píxeles
+    if(!marks[id]&&(small?u>0.45:big<w*0.45))continue; // muy chico a este zoom: se ve al acercarse
+    // posiciones posibles: centrada (o la fija), y para islas chicas a la derecha o a la izquierda del círculo
+    const tries=small?[['start',x+11*u],['end',x-11*u]]:[[o.anchor||'middle',x]];
+    let ok=null;
+    for(const[a,tx]of tries){
+      const bx=a==='start'?tx:a==='end'?tx-w:tx-w/2, b={x:bx,y:y-h/2-2*u,w,h};
+      if(marks[id]||!overlaps(b)){ok={a,tx,b};break;}
+    }
+    if(!ok)continue;
+    const anchor=ok.a,b=ok.b; x=ok.tx;
+    placed.push(b);
+    const t=sv('text',{class:'lbl'+(marks[id]?' '+marks[id]:''),x,y:y+4.5*u,'text-anchor':anchor,'font-size':fs*(marks[id]?1.15:1),'stroke-width':3.2*u});
+    t.textContent=name; gLbl.append(t);
+  }
+}
+let sizeRaf=0;
+function sizes(){
+  const u=upp();
+  for(const r of gRing.children)r.setAttribute('r',7*u);
+  for(const h of gHit.children)h.setAttribute('r',16*u);
+  cancelAnimationFrame(sizeRaf); sizeRaf=requestAnimationFrame(drawLabels);
+}
+function currentView(){
+  if(state.mode==='practicar'&&state.quiz&&state.quiz.view)return state.quiz.view;
+  return regionView();
+}
+
+/* ---------- Regiones ---------- */
+function renderRegions(){
+  const box=$('#regions'); box.textContent='';
+  const locked=state.mode==='practicar'&&state.quiz&&!state.quiz.done&&state.quiz.started;
+  for(const r of['todas',...REG_KEYS]){
+    const n=r==='todas'?COUNTRIES.length:inRegion(r).length;
+    box.append(el('button',{class:'chip','aria-pressed':String(state.region===r),disabled:locked||null,onclick:()=>setRegion(r)},[
+      r==='todas'?null:el('span',{class:'dot',style:`background:var(--r-${r})`}),
+      document.createTextNode(REG_SHORT[r]+' '),el('span',{class:'n',text:n})]));
+  }
+}
+function setRegion(r){
+  state.region=r; state.sel=null;
+  if(state.mode==='practicar')state.quiz=null;
+  renderRegions(); render(); goTo(regionView());
+}
+
+/* ---------- Voz ---------- */
+function say(txt){try{if(!('speechSynthesis'in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt);u.lang='es-AR';const v=speechSynthesis.getVoices().find(v=>/^es/i.test(v.lang));if(v)u.voice=v;u.rate=.95;speechSynthesis.speak(u);}catch(e){}}
+
+/* ---------- Modo Aprender ---------- */
+function select(id,move){
+  state.sel=id; const c=byId(id);
+  if(!inReg(c)){state.region='todas';renderRegions();}
+  render();
+  if(move)goTo(focusBox(id));
+}
+function focusBox(id){
+  const b=BBOX[id],m=Math.max(b.w,b.h,60)*0.9;
+  return{x:b.x+b.w/2-m,y:b.y+b.h/2-m,w:m*2,h:m*2};
+}
+function renderAprender(){
+  const list=inRegion(state.region).sort((a,b)=>a.nombreES.localeCompare(b.nombreES,'es'));
+  marks={}; capIds=[];
+  labelIds=store.names?list.map(c=>c.id):[];
+  if(state.sel){marks[state.sel]='sel';capIds=[state.sel];if(!labelIds.includes(state.sel))labelIds.push(state.sel);}
+  panel.textContent='';
+  if(state.sel){
+    const c=byId(state.sel);
+    add(
+      el('img',{class:'flag',src:c.bandera,alt:'Bandera de '+c.nombreES}),
+      el('div',{class:'big',text:c.nombreES}),
+      el('div',{class:'muted small',text:REG_NAMES[c.regionPedagogica]}),
+      el('div',{class:'kv'},[el('div',{class:'k',text:c.tipoCapital==='dual'?'Capitales':'Capital'}),el('div',{class:'v',text:capText(c)})]),
+      c.tipoCapital==='dual'?el('p',{class:'small muted',text:'Sucre es la capital oficial. La Paz es donde funciona el gobierno. Si te preguntan, cualquiera de las dos está bien.'}):null,
+      el('div',{class:'tip'},[el('b',{text:'Truco para acordarte: '}),document.createTextNode(c.ayudaMemoria)]),
+      el('div',{class:'row'},[
+        el('button',{class:'btn',onclick:()=>say(`${c.nombreES}. Su capital es ${capText(c)}.`)},'Escuchar'),
+        el('button',{class:'btn sec',onclick:()=>{state.sel=null;render();}},'Cerrar')]),
+    );
+    add(el('h3',{class:'small muted',style:'margin:22px 0 0',text:'Otros países de '+REG_NAMES[state.region]}));
+  }else{
+    add(el('h2',{text:REG_NAMES[state.region]}),
+      el('p',{class:'muted',text:'Tocá un país en el mapa o en la lista para ver su capital y su bandera.'}));
+  }
+  const grid=el('div',{class:'list'});
+  for(const c of list)grid.append(el('button',{class:'item','aria-pressed':String(c.id===state.sel),onclick:()=>select(c.id,true)},[el('img',{class:'flag sm',src:c.bandera,alt:''}),document.createTextNode(c.nombreES)]));
+  add(grid,
+    el('label',{class:'toggle'},[el('input',{type:'checkbox',checked:store.names||null,onchange:e=>{store.names=e.target.checked;save();render();}}),document.createTextNode('Mostrar nombres en el mapa')]),
+    el('div',{class:'row'},[el('button',{class:'btn block',onclick:()=>setMode('practicar')},'Practicar '+(state.region==='todas'?'toda América':REG_NAMES[state.region]))]));
+}
+
+/* ---------- Modo Practicar ---------- */
+// Tipos: ubicar (tocar el país) · capital (país → capital) · pais (capital → país) · ubicarCap (tocar el país de esta capital)
+const SKILL={ubicar:['lugar'],capital:['capital'],pais:['capital'],ubicarCap:['lugar','capital']};
+function need(id,type){ // cuánto conviene preguntar esto
+  let w=1;
+  for(const k of SKILL[type]){const s=skill(id,k);if(s.ok<2)w+=3;w+=Math.min(s.err,3)*1.5;if(!s.seen)w+=1;}
+  return w;
+}
+function buildQuiz(onlyIds){
+  const pool=onlyIds?onlyIds.map(byId):inRegion(state.region);
+  const types=['ubicar','ubicar','capital','pais','ubicarCap'];
+  const N=Math.min(10,pool.length*3);
+  let cand=[];
+  for(const c of pool)for(const t of['ubicar','capital','pais','ubicarCap'])cand.push({c,t,w:need(c.id,t)*(types.filter(x=>x===t).length)});
+  const out=[];
+  while(out.length<N&&cand.length){
+    const tot=cand.reduce((s,x)=>s+x.w,0);let r=Math.random()*tot,i=0;
+    for(;i<cand.length;i++){r-=cand[i].w;if(r<=0)break;}
+    const pick=cand.splice(Math.min(i,cand.length-1),1)[0];
+    out.push(pick);
+    cand.forEach(x=>{if(x.c===pick.c)x.w*=0.25;}); // no repetir mucho el mismo país
+  }
+  // evitar el mismo país dos veces seguidas
+  for(let i=1;i<out.length;i++)if(out[i].c===out[i-1].c){const j=out.findIndex((x,k)=>k>i&&x.c!==out[i].c&&(k===out.length-1||x.c!==out[k+1]?.c));if(j>0)[out[i],out[j]]=[out[j],out[i]];}
+  return out.map(({c,t})=>makeQ(c,t));
+}
+function distractors(c,field){
+  let same=inRegion(c.regionPedagogica).filter(x=>x!==c);
+  if(same.length<3)same=same.concat(shuffle(COUNTRIES.filter(x=>x!==c&&!same.includes(x))).slice(0,3-same.length));
+  return shuffle(same).slice(0,3);
+}
+function makeQ(c,t){
+  if(t==='ubicar')return{t,c,text:`¿Dónde queda ${c.nombreES}?`,prompt:`Tocá ${c.nombreES}`};
+  if(t==='ubicarCap')return{t,c,text:`¿De qué país es capital ${capText(c)}?`,prompt:`Tocá el país de ${capText(c)}`};
+  const ds=distractors(c);
+  if(t==='capital')return{t,c,text:`¿Cuál es la capital de ${c.nombreES}?`,opts:shuffle([c,...ds]).map(x=>({id:x.id,label:capText(x)}))};
+  return{t,c,text:`${capText(c)} ${c.tipoCapital==='dual'?'son las capitales':'es la capital'} de…`,opts:shuffle([c,...ds]).map(x=>({id:x.id,label:x.nombreES,flag:x.bandera}))};
+}
+function startQuiz(onlyIds){
+  state.quiz={qs:buildQuiz(onlyIds),i:0,ans:[],started:true,done:false,answered:false,retry:!!onlyIds};
+  showQ();
+}
+function qView(q){
+  // en pantallas angostas, las Antillas Menores se acercan más para que los círculos no se pisen
+  if(SMALL.has(q.c.id)&&svg.getBoundingClientRect().width<600&&(q.t==='ubicar'||q.t==='ubicarCap'))return box(-68,10,-58.5,19.5);
+  if(state.region!=='todas')return regionView();
+  // en "Toda América" se acerca a la región del país, si no las islas no se pueden tocar
+  return VIEWS[q.c.regionPedagogica];
+}
+function showQ(){
+  const Q=state.quiz,q=Q.qs[Q.i]; Q.answered=false; Q.view=qView(q);
+  render(); goTo(Q.view);
+}
+function answer(good,pickedId){
+  const Q=state.quiz,q=Q.qs[Q.i]; if(Q.answered)return; Q.answered=true;
+  for(const k of SKILL[q.t])mark(q.c.id,k,good); save();
+  Q.ans.push({q,good,picked:pickedId});
+  render();
+}
+function quizTap(id){
+  const Q=state.quiz; if(!Q||Q.done||Q.answered)return;
+  const q=Q.qs[Q.i]; if(q.t!=='ubicar'&&q.t!=='ubicarCap')return;
+  if(!inReg(byId(id))&&state.region!=='todas'){toast('Ese país no es de esta región');return;}
+  answer(id===q.c.id,id);
+}
+function next(){const Q=state.quiz;Q.i++;if(Q.i>=Q.qs.length){Q.done=true;render();goTo(regionView());}else showQ();}
+let toastT=0;
+function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>e.hidden=true,1800);}
+
+function renderPracticar(){
+  const Q=state.quiz; marks={}; labelIds=[]; capIds=[];
+  panel.textContent=''; document.body.classList.remove('q-mc');
+  const prompt=$('#prompt'); prompt.hidden=true;
+  if(!Q){ // inicio
+    const pool=inRegion(state.region),N=Math.min(10,pool.length*3);
+    add(el('h2',{text:'Practicar'}),
+      el('p',{class:'muted',text:`${N} preguntas de ${REG_NAMES[state.region]}. Vas a tener que ubicar países en el mapa (sin nombres) y elegir capitales.`}),
+      el('p',{class:'small muted',text:'Primero salen los que más te cuestan. Elegí la región arriba.'}),
+      el('div',{class:'row'},[el('button',{class:'btn block',onclick:()=>startQuiz()},'Empezar')]));
+    return;
+  }
+  if(Q.done)return renderResult();
+  const q=Q.qs[Q.i], last=Q.answered?Q.ans[Q.ans.length-1]:null;
+  add(el('div',{class:'qhead'},[el('span',{text:`Pregunta ${Q.i+1} de ${Q.qs.length}`}),el('span',{text:`${Q.ans.filter(a=>a.good).length} bien`})]),
+    el('div',{class:'progress'},[el('i',{style:`width:${(Q.i+(Q.answered?1:0))/Q.qs.length*100}%`})]),
+    el('h2',{text:q.text}));
+  const locate=q.t==='ubicar'||q.t==='ubicarCap';
+  if(locate){
+    if(!Q.answered){prompt.textContent=q.prompt;prompt.hidden=false;
+      add(el('p',{class:'muted',text:'Tocá el país en el mapa. Podés acercarte con + o pellizcando.'}));
+      if(SMALL.has(q.c.id))add(el('p',{class:'small muted',text:'Es una isla chica: buscá los círculos.'}));}
+  }else{
+    document.body.classList.add('q-mc');
+    if(q.t==='capital')marks[q.c.id]='sel'; // ver el país resaltado ayuda a asociarlo con su capital
+    const box=el('div',{class:'opts'});
+    q.opts.forEach((o,k)=>{
+      let cls='opt';
+      if(Q.answered){if(o.id===q.c.id)cls+=' ok';else if(o.id===last.picked)cls+=' bad';}
+      box.append(el('button',{class:cls,disabled:Q.answered||null,onclick:()=>answer(o.id===q.c.id,o.id)},[
+        el('span',{class:'key',text:k+1}),o.flag?el('img',{class:'flag sm',src:o.flag,alt:''}):null,document.createTextNode(o.label)]));
+    });
+    add(box);
+  }
+  if(Q.answered){
+    const c=q.c;
+    marks[c.id]='ok'; labelIds=[c.id]; capIds=[c.id];
+    let msg;
+    if(last.good)msg=`¡Bien! ${capText(c)} ${c.tipoCapital==='dual'?'son las capitales':'es la capital'} de ${c.nombreES}.`;
+    else{
+      if(locate&&last.picked){const p=byId(last.picked);marks[p.id]='bad';labelIds.push(p.id);msg=`Ese es ${p.nombreES}. ${c.nombreES} es el que está en verde.`;}
+      else msg=`No. ${capText(c)} ${c.tipoCapital==='dual'?'son las capitales':'es la capital'} de ${c.nombreES}.`;
+    }
+    add(el('div',{class:'fb '+(last.good?'ok':'bad')},[el('img',{class:'flag sm',src:c.bandera,alt:'',style:'vertical-align:middle;margin-right:8px'}),document.createTextNode(msg)]));
+    if(!last.good)add(el('div',{class:'tip'},[el('b',{text:'Truco: '}),document.createTextNode(c.ayudaMemoria)]));
+    add(el('div',{class:'row'},[el('button',{class:'btn block',id:'nextBtn',onclick:next},Q.i+1<Q.qs.length?'Siguiente':'Ver resultado')]));
+    setTimeout(()=>$('#nextBtn')?.focus({preventScroll:true}),0);
+  }
+}
+function renderResult(){
+  const Q=state.quiz, ok=Q.ans.filter(a=>a.good).length, n=Q.ans.length;
+  const failed=[...new Set(Q.ans.filter(a=>!a.good).map(a=>a.q.c.id))];
+  marks={}; for(const a of Q.ans)marks[a.q.c.id]=marks[a.q.c.id]==='bad'||!a.good?'bad':'ok';
+  labelIds=Object.keys(marks); capIds=[];
+  const msg=ok===n?'¡Perfecto!':ok>=n*0.8?'¡Muy bien!':ok>=n*0.5?'Vas bien, seguí practicando.':'Hay que repasar un poco más.';
+  add(el('h2',{text:'Resultado'}),el('div',{class:'score',text:`${ok}/${n}`}),el('p',{style:'font-weight:700;font-size:18px',text:msg}),
+    el('p',{class:'small muted',text:'En el mapa: verde lo que respondiste bien, rojo lo que fallaste.'}));
+  if(failed.length){
+    const box=el('div',{class:'fails'});
+    for(const id of failed){const c=byId(id);box.append(el('div',{class:'fail'},[el('img',{class:'flag sm',src:c.bandera,alt:''}),el('span',{html:`<b>${c.nombreES}</b> · ${capText(c)}`})]));}
+    add(el('h3',{class:'small muted',style:'margin:16px 0 0',text:'Para repasar'}),box,
+      el('div',{class:'row'},[el('button',{class:'btn block',onclick:()=>startQuiz(failed)},'Repasar los que fallé')]));
+  }
+  add(el('div',{class:'row'},[
+    el('button',{class:'btn '+(failed.length?'sec':'block'),onclick:()=>startQuiz()},'Otra ronda'),
+    el('button',{class:'btn sec',onclick:()=>setMode('aprender')},'Volver a aprender')]));
+}
+
+/* ---------- Modo Progreso ---------- */
+function renderProgreso(){
+  marks={}; capIds=[]; labelIds=[];
+  if(state.sel){marks[state.sel]='sel';labelIds=[state.sel];capIds=[state.sel];}
+  panel.textContent='';
+  const total=COUNTRIES.filter(c=>level(c.id)===2).length;
+  add(el('h2',{text:'Mi progreso'}),
+    el('div',{class:'score',text:`${total}/${COUNTRIES.length}`}),
+    el('p',{class:'muted',text:'países que ya sabés ubicar y cuya capital conocés.'}),
+    el('div',{class:'legend'},[
+      el('span',{},[el('i',{style:'background:var(--dom-2)'}),document.createTextNode('Lo sabés')]),
+      el('span',{},[el('i',{style:'background:var(--dom-1)'}),document.createTextNode('Practicando')]),
+      el('span',{},[el('i',{style:'background:var(--dom-0)'}),document.createTextNode('Sin practicar')])]));
+  for(const r of REG_KEYS){
+    const list=inRegion(r),d=list.filter(c=>level(c.id)===2).length,p=list.filter(c=>level(c.id)===1).length;
+    add(el('div',{class:'reg'},[el('div',{class:'t'},[el('span',{text:REG_NAMES[r]}),el('span',{text:`${d} de ${list.length}`})]),
+      el('div',{class:'progress',style:'margin:6px 0 0;display:flex'},[el('i',{style:`width:${d/list.length*100}%;border-radius:0`}),el('i',{style:`width:${p/list.length*100}%;background:var(--dom-1);border-radius:0`})]),
+      p?el('div',{class:'small muted',text:`${p} practicando`}):null]));
+  }
+  const hard=COUNTRIES.map(c=>{const s=store.sk[c.id]||{};return{c,e:(s.lugar?.err||0)+(s.capital?.err||0)};}).filter(x=>x.e>0&&level(x.c.id)<2).sort((a,b)=>b.e-a.e).slice(0,6);
+  if(hard.length){
+    const box=el('div',{class:'fails'});
+    for(const{c}of hard)box.append(el('div',{class:'fail'},[el('img',{class:'flag sm',src:c.bandera,alt:''}),el('span',{html:`<b>${c.nombreES}</b> · ${capText(c)}`})]));
+    add(el('h3',{class:'small muted',style:'margin:16px 0 0',text:'Los que más te cuestan'}),box,
+      el('div',{class:'row'},[el('button',{class:'btn block',onclick:()=>{state.region='todas';setMode('practicar');startQuiz(hard.map(x=>x.c.id));}},'Practicar estos')]));
+  }
+  add(el('p',{class:'small muted',style:'margin-top:18px',text:'Un país cuenta como sabido cuando lo ubicaste y acertaste su capital dos veces seguidas.'}),
+    el('div',{class:'row'},[el('button',{class:'btn sec',onclick:()=>{if(confirm('¿Borrar todo el progreso?')){store.sk={};save();render();}}},'Borrar progreso')]));
+}
+
+/* ---------- Navegación ---------- */
+function setMode(m){
+  state.mode=m; state.sel=null; if(m!=='practicar')state.quiz=null;
+  document.body.className='mode-'+m;
+  document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',String(t.dataset.mode===m)));
+  try{history.replaceState(null,'','#'+m);}catch(e){}
+  renderRegions(); render(); goTo(regionView());
+}
+function render(){
+  const m=state.mode;
+  document.body.classList.toggle('mode-'+m,true);
+  if(m!=='practicar'){$('#prompt').hidden=true;document.body.classList.remove('q-mc');}
+  if(m==='aprender')renderAprender();
+  else if(m==='practicar')renderPracticar();
+  else renderProgreso();
+  renderRegions(); paint();
+}
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>setMode(t.dataset.mode));
+addEventListener('keydown',e=>{
+  if(state.mode!=='practicar'||!state.quiz||state.quiz.done)return;
+  const Q=state.quiz,q=Q.qs[Q.i];
+  if(!Q.answered&&q.opts&&/^[1-4]$/.test(e.key)){const o=q.opts[+e.key-1];if(o)answer(o.id===q.c.id,o.id);}
+  else if(Q.answered&&e.key==='Enter'&&document.activeElement?.id!=='nextBtn'){e.preventDefault();next();}
+});
+
+/* ---------- Arranque ---------- */
+buildMap().then(()=>{
+  const m=(location.hash||'').slice(1);
+  setMode(['aprender','practicar','progreso'].includes(m)?m:'aprender');
+  goTo(regionView(),true);
+}).catch(err=>{panel.textContent='No se pudo cargar el mapa. Abrí la página desde un servidor (ver README).';console.error(err);});
+</script>
+</body>
+</html>

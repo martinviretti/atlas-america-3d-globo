@@ -7,6 +7,16 @@ local, sin cuentas, sin backend y sin claves.
 
 Regiones cubiertas: **América del Norte (3) · América Central (7) · Caribe (13) · América del Sur (12)**.
 
+## Para estudiar: `mapa.html`
+
+La forma más simple de estudiar es **`mapa.html`**: un mapa plano de América, sin globo 3D ni configuración.
+
+- **Aprender:** se elige la región (Norte, Central, Caribe, Sur), se toca un país y aparecen su bandera, su capital y un truco para recordarla.
+- **Practicar:** 10 preguntas con el **mapa sin nombres**: tocar el país en el mapa, elegir la capital, reconocer el país por su capital. Si la respuesta está mal, el mapa muestra en rojo lo que se tocó y en verde dónde estaba el país.
+- **Mi progreso:** el mapa pintado según lo que ya se sabe, una barra por región y los países que más cuestan.
+
+Las islas chicas del Caribe llevan un círculo para poder tocarlas. Se puede hacer zoom con +/−, con la rueda del mouse o pellizcando. El progreso se guarda en `localStorage: atlas.mapa.v1`.
+
 ---
 
 ## Cómo ejecutarla
